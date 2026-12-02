@@ -1,5 +1,29 @@
 import {loadExcelJS} from './quantity-reader.mjs?v=20261110-xlsx-01';
 
+export async function exportQuantityWorkbook(project,q,rows){
+ const ExcelJS=await loadExcelJS(),book=new ExcelJS.Workbook();
+ book.creator='道路绿化方案工作台';book.created=new Date();
+ const sheet=book.addWorksheet('工程量总量表',{views:[{state:'frozen',ySplit:5}]});
+ sheet.columns=[8,28,30,10,18,18,34].map(width=>({width}));
+ sheet.addRow(['工程量估算总量表']);sheet.mergeCells('A1:G1');
+ sheet.addRow(['项目：'+(project.name||'未命名项目')]);sheet.mergeCells('A2:G2');
+ sheet.addRow(['标准段 '+q.standardLength+' m；道路总长 '+q.totalLength+' m；范围：'+q.scope]);sheet.mergeCells('A3:G3');
+ sheet.addRow(['导出时间：'+new Date().toLocaleString('zh-CN')+'；按标准段比例估算，不自动乘二。']);sheet.mergeCells('A4:G4');
+ sheet.addRow(['序号','植物／项目名称','规格','单位','标准段数量','估算总量','备注']);
+ const original=new Map(q.rows.map(r=>[r.id,r]));
+ rows.forEach((r,i)=>sheet.addRow([i+1,r.name,r.spec||'',r.unit,original.get(r.id)?.quantity??null,r.quantity,[r.part,r.repeat===false?'保留原清单一次性数量':'',r.adjustment?'含人工增减 '+r.adjustment:''].filter(Boolean).join('；')]));
+ sheet.autoFilter={from:'A5',to:'G'+sheet.rowCount};
+ sheet.getRow(1).font={size:18,bold:true};sheet.getRow(1).height=34;
+ sheet.getRow(5).font={bold:true,color:{argb:'FFFFFFFF'}};
+ sheet.getRow(5).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF667660'}};
+ sheet.eachRow((row,index)=>{row.alignment={vertical:'middle',wrapText:true};if(index>1)row.height=index<5?30:42;
+  if(index>=5)row.eachCell({includeEmpty:true},cell=>{cell.border={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};});
+ });
+ sheet.getColumn(5).numFmt='#,##0.##';sheet.getColumn(6).numFmt='#,##0.##';
+ sheet.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:5',printArea:'A1:G'+sheet.rowCount};
+ return book.xlsx.writeBuffer();
+}
+
 // Export the same calculated snapshot shown by the quantity page. No model calls.
 export async function exportWorkbook(project,q,rows){
  const ExcelJS=await loadExcelJS(),book=new ExcelJS.Workbook();
@@ -38,3 +62,5 @@ export async function exportWorkbook(project,q,rows){
  detail.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:1'};
  return book.xlsx.writeBuffer();
 }
+
+
