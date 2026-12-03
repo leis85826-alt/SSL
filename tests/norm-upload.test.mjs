@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs';
+function setup(){const handlers={},fields={name:{value:''},notes:{value:''}},list={innerHTML:''},button={isConnected:true};let id=0;
+ const context={window:{},document:{addEventListener(k,f){(handlers[k]??=[]).push(f)},querySelector(s){return s.includes('[form=')?button:fields.name;}},db:{norms:[],projects:[]},uid:()=>String(++id),stamp:()=> 'now',esc:String,selected:()=>'',modal(){},fileStore:async()=>{},hydrateFiles(){},$:s=>s==='#norm-notes'?fields.notes:list,persist(){return true},closeModal(){},render(){},toast(){},FormData:class{get(k){return k==='name'?fields.name.value:k==='notes'?fields.notes.value:k==='level'?'国家规范':''}}};
+ vm.runInNewContext(fs.readFileSync(new URL('../web/project-rules.js',import.meta.url),'utf8'),context);
+ const click=async(action,extra={})=>{for(const h of handlers.click)await h({target:{closest:()=>({dataset:{rulesAction:action,...extra}})}})};
+ return {context,fields,click,upload:async names=>{for(const h of handlers.change)await h({target:{id:'norm-upload',dataset:{},isConnected:true,files:names.map(name=>({name,size:10,type:'application/pdf'}))}})},save:()=>handlers.submit[0]({preventDefault(){},target:{getAttribute:()=> 'norm-form',querySelectorAll:()=>[]}})};
+}
+test('single upload fills filename without extension, permits manual correction',async()=>{const x=setup();await x.click('new');await x.upload(['城市道路绿化标准 GB 123-2026.pdf']);assert.equal(x.fields.name.value,'城市道路绿化标准 GB 123-2026');x.fields.name.value='修正名称';x.save();assert.equal(x.context.db.norms[0].name,'修正名称');});
+test('16 files save as 16 individually named norms',async()=>{const x=setup();await x.click('new');await x.upload(Array.from({length:16},(_,i)=>'规范'+i+'.pdf'));x.save();assert.equal(x.context.db.norms.length,16);assert.equal(x.context.db.norms[15].name,'规范15');assert.ok(x.context.db.norms.every(n=>n.files.length===1));});
+test('existing norm name survives attachment upload',async()=>{const x=setup();x.context.db.norms.push({id:'existing',name:'原规范',number:'',region:'',level:'国家规范',notes:'',rules:[],files:[]});x.fields.name.value='原规范';await x.click('edit',{id:'existing'});await x.upload(['新附件.pdf']);x.save();assert.equal(x.context.db.norms.length,1);assert.equal(x.context.db.norms[0].name,'原规范');});
+
