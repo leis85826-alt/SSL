@@ -43,3 +43,6 @@
 
 /* Four editable quantity fields; evidence stays readable without widening the form. */
 .quantity-edit-table{min-width:620px}.quantity-edit-table th:first-child{width:40%}.quantity-edit-table input{width:100%;min-width:0}.quantity-edit-table select{width:100%;min-width:74px}.quantity-edit-table input[type=number]{width:100%;min-width:90px}.quantity-edit-table td{vertical-align:top}.quantity-edit-table details{max-width:440px}.quantity-edit-table details p{overflow-wrap:anywhere}.quantity-edit-table td>small{display:block;margin-top:5px}
+
+.norm-picker{margin-top:12px}.norm-picker summary{cursor:pointer;font-size:12px;line-height:1.8;padding:10px 0;color:var(--sage-dark)}.norm-picker summary span{display:block;font-size:11px;color:var(--muted);padding-left:14px}.norm-picker summary:focus-visible{outline:2px solid var(--sage);outline-offset:3px}.norm-picker-list{max-height:320px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px}.norm-picker-list .norm-select{overflow-wrap:anywhere}
+
