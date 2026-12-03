@@ -1,11 +1,23 @@
 export const normalize=text=>String(text).normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+export function passageCitation(hit){return hit.text+'\n\n出处：'+hit.norm+'\n文件：'+hit.file.name+'\n位置：'+(hit.page?'PDF文件第 '+hit.page+' 页':'正文（无固定页码）');}
+export function passageContext(pages,hit){return pages.slice(Math.max(0,hit.pageIndex-1),hit.pageIndex+2).map((p,i)=>{
+ const index=Math.max(0,hit.pageIndex-1)+i,start=index<hit.pageIndex?Math.max(0,p.text.length-1000):index===hit.pageIndex?Math.max(0,hit.start-800):0;
+ return {page:p.page,text:p.text.slice(start,start+(index===hit.pageIndex?3000:1000)),current:index===hit.pageIndex};
+});}
+export function highlightParts(text,query){
+ const needle=normalize(query),source=String(text),map=[];let normalized='',offset=0;
+ for(const ch of source){const value=normalize(ch);for(let i=0;i<value.length;i++)map.push([offset,offset+ch.length]);normalized+=value;offset+=ch.length;}
+ if(!needle)return [{text:source,match:false}];const parts=[];let cursor=0,at=0;
+ while((at=normalized.indexOf(needle,at))>=0){const start=map[at][0],end=map[at+needle.length-1][1];if(start>cursor)parts.push({text:source.slice(cursor,start),match:false});parts.push({text:source.slice(start,end),match:true});cursor=end;at+=needle.length;}
+ if(cursor<source.length)parts.push({text:source.slice(cursor),match:false});return parts;
+}
 export function findPassages(pages,query,limit=30){
  const needle=normalize(query);if(!needle)return [];
  const results=[];
- for(const page of pages){const text=String(page.text),normalized=normalize(text),at=normalized.indexOf(needle);if(at<0)continue;
+ for(const [pageIndex,page] of pages.entries()){const text=String(page.text),normalized=normalize(text),at=normalized.indexOf(needle);if(at<0)continue;
   // Locate the hit in the original text so snippets retain whitespace and punctuation.
   let offset=0,count=0;for(const ch of text){if(count>=Math.max(0,at-100))break;count+=normalize(ch).length;offset+=ch.length;}
-  results.push({page:page.page||null,text:text.slice(offset,offset+700)});if(results.length>=limit)break;
+  results.push({page:page.page||null,pageIndex,start:offset,text:text.slice(offset,offset+700)});if(results.length>=limit)break;
  }return results;
 }
 export async function docxXML(buffer){
